@@ -113,7 +113,8 @@ export function MockExamView({ course }: MockExamViewProps) {
 
   const abandon = () => {
     if (!window.confirm(t.mockExam.abandonConfirm)) return;
-    store.clear();
+    // Handed in from another tab meanwhile: its report is not this tab's to throw away
+    if (!alreadySubmitted(store.load(), endsAt)) store.clear();
     setPhase('setup');
   };
 
@@ -266,9 +267,12 @@ export function MockExamView({ course }: MockExamViewProps) {
   const scorePct = items.length > 0 ? Math.round((100 * totalScore) / items.length) : 0;
   const timeLeft = formatTimerMMSS(remainingSec);
   const firstBlank = outcomes.indexOf('blank');
+  /** Still in the course: not set aside as « not useful ». */
+  const offered = (idx: number) =>
+    course.chapters.some((c) => c.id === items[idx].chapterId && c.quiz.some((q) => q.id === items[idx].question.id));
   /** Blanks not answered since the copy was handed in. */
   const untried = items.flatMap((it, idx) =>
-    outcomes[idx] === 'blank' && (state.quizResults[quizKey(course.id, it.chapterId, it.question.id)]?.lastAnswered ?? 0) <= (submittedAt ?? Infinity)
+    outcomes[idx] === 'blank' && offered(idx) && (state.quizResults[quizKey(course.id, it.chapterId, it.question.id)]?.lastAnswered ?? 0) <= (submittedAt ?? Infinity)
       ? [idx]
       : []
   );
@@ -347,10 +351,10 @@ export function MockExamView({ course }: MockExamViewProps) {
       {practice ? (
         <div className="kb-stack kb-measure">
           <div className="kb-row kb-split">
-            <h2 className="kb-heading">{fmt(t.mockExam.untriedTitle, { n: practice.length })}</h2>
+            <h2 className="kb-heading">{fmt(t.mockExam.untriedTitle, { n: practice.filter(offered).length })}</h2>
             <button type="button" className="kb-link kb-tap" onClick={() => setPractice(null)}>{t.mockExam.seeCopy}</button>
           </div>
-          {practice.map((idx) => {
+          {practice.filter(offered).map((idx) => {
             const { chapterId, question } = items[idx];
             return (
               <QuizCard

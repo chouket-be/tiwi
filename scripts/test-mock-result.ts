@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import type { QuizQuestion } from '../src/types/course';
+import type { Chapter, QuizQuestion } from '../src/types/course';
 import { outcomeOf, tally } from '../src/utils/mockResult';
+import { sectionForQuestion } from '../src/utils/sectionQuestions';
 
 const base = { id: 'q', q: 'q', explain: '' };
 const one: QuizQuestion = { ...base, type: 'mcq', options: ['a', 'b', 'c'], answer: 1 };
@@ -22,3 +23,9 @@ assert.equal(outcomeOf(short, { draft: 'mine', selfGrade: true }), 'right');
 assert.equal(outcomeOf(short, { draft: 'mine', selfGrade: false }), 'wrong');
 assert.deepEqual(tally(Array.from({ length: 7 }, () => outcomeOf(one, {}))), { right: 0, wrong: 0, blank: 7, pending: 0 });
 console.log('  ✓ one category per mock exam question');
+
+// A handed-in copy read back from storage holds copies of the questions
+const asked: QuizQuestion = { id: 'asked', type: 'tf', q: 'q', answer: true, explain: '' };
+const chapter = { sections: [{ id: 's1', questionIds: ['asked'] }], quiz: [asked] } as unknown as Chapter;
+assert.equal(sectionForQuestion(chapter, structuredClone(asked)), 's1', '« Relire » keeps its section after a reload');
+console.log('  ✓ section of a question read back');
