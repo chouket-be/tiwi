@@ -370,7 +370,7 @@ export function AssistedMock({ course }: { course: CourseMeta }) {
           })}
         </section>
       )}
-      {asking && !submission && !expired && (
+      {asking && q && !submission && !expired && (
         <ConfirmDialog
           stacked
           title={asking.count === 1 ? t.mockExam.blankTitleOne : fmt(t.mockExam.blankTitle, { n: asking.count })}

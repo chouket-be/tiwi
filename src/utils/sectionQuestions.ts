@@ -8,7 +8,8 @@ const cache = new WeakMap<Chapter, Record<string, QuizQuestion[]>>();
 
 export function sectionForQuestion(chapter: Chapter, question: QuizQuestion) {
   const groups = questionsBySection(chapter);
-  return chapter.sections.find((s) => groups[s.id].includes(question))?.id;
+  // By id: a handed-in exam holds copies of its questions, read back from storage
+  return chapter.sections.find((s) => groups[s.id].some((x) => x.id === question.id))?.id;
 }
 
 /** Reports section references that are not a unique list of the chapter's own IDs. Accepts unvalidated JSON. */
